@@ -155,6 +155,16 @@
   #eew[hidden] { display: none; }
   #audio-hint { position: fixed; left: 50%; bottom: 1vh; transform: translateX(-50%); z-index: 90; font-size: 1.9vh; color: #ffb74d; background: rgba(0,0,0,.8); padding: .6vh 1.4vw; border-radius: 99px; white-space: nowrap; }
   #audio-hint[hidden] { display: none; }
+  /* バッテリー残量（右上に常時表示。対応していない端末では出さない） */
+  #battery { position: fixed; top: max(1vh, env(safe-area-inset-top)); right: 1.6vw; z-index: 80; display: flex; align-items: center; gap: .8vh;
+    font-size: 2.6vh; font-weight: 700; color: #c8ccd2; font-variant-numeric: tabular-nums; }
+  #battery[hidden] { display: none; }
+  #battery svg { height: 2.6vh; width: auto; }
+  #battery .bolt { display: none; }
+  #battery.charging .bolt { display: inline; }
+  #battery.low { color: #ffb74d; }
+  #battery.critical { color: #ff5252; animation: batBlink 1.6s ease-in-out infinite; }
+  @keyframes batBlink { 50% { opacity: .35; } }
   #eew b { display: block; font-size: 5vh; }
   #eew span { display: block; font-size: 3vh; margin-top: .6vh; }
   @keyframes eewBlink { 50% { background: #7f0000; } }
@@ -172,6 +182,15 @@
 </head>
 <body>
 
+<div id="battery" hidden>
+  <svg class="bolt" viewBox="0 0 12 20" aria-hidden="true"><path d="M7 0L0 11h5l-1 9 8-12H7z" fill="#ffd54a"/></svg>
+  <svg viewBox="0 0 30 16" aria-hidden="true">
+    <rect x="1" y="1" width="25" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <rect x="27" y="5" width="2.4" height="6" rx="1" fill="currentColor"/>
+    <rect id="bat-fill" x="3" y="3" width="21" height="10" rx="1.5" fill="currentColor"/>
+  </svg>
+  <span id="bat-pct"></span>
+</div>
 <div id="audio-hint">🔊 画面を一度タップすると、緊急地震速報の警報音と時報が有効になります</div>
 <div id="eew" hidden><b>緊急地震速報（警報）</b><span id="eew-text"></span></div>
 
@@ -701,6 +720,25 @@ function scheduleReload() {
   }, next - now);
 }
 // ※ 再読み込みすると警報音のロックが戻る（再タップが必要になる）ため、自動の再読み込みは行わない
+
+/* ================= バッテリー残量（Android の Chrome など対応端末のみ。iPad では表示されない） ================= */
+const BATTERY_LOW = 30;        // これ以下でオレンジ
+const BATTERY_CRITICAL = 15;   // これ以下（充電していないとき）で赤く点滅
+function showBattery(b) {
+  const el = document.getElementById('battery'), pct = Math.round(b.level * 100);
+  el.hidden = false;
+  document.getElementById('bat-pct').textContent = pct + '%';
+  document.getElementById('bat-fill').setAttribute('width', Math.max(1, 21 * b.level).toFixed(1));
+  el.className = (b.charging ? 'charging ' : '') +
+    (!b.charging && pct <= BATTERY_CRITICAL ? 'critical' : pct <= BATTERY_LOW && !b.charging ? 'low' : '');
+}
+if (navigator.getBattery) {
+  navigator.getBattery().then(b => {
+    showBattery(b);
+    ['levelchange', 'chargingchange'].forEach(ev => b.addEventListener(ev, () => showBattery(b)));
+    setInterval(() => showBattery(b), 60 * 1000);   // 念のため1分ごとにも描き直す
+  }).catch(() => {});
+}
 
 /* ================= 画面を消灯させない（対応端末のみ） ================= */
 async function keepAwake() { try { await navigator.wakeLock.request('screen'); } catch (e) {} }
