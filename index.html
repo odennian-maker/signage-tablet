@@ -157,9 +157,10 @@
   #audio-hint[hidden] { display: none; }
   /* バッテリー残量（右上に常時表示。対応していない端末では出さない） */
   #battery { position: fixed; top: max(1vh, env(safe-area-inset-top)); right: 1.6vw; z-index: 80; display: flex; align-items: center; gap: .8vh;
-    font-size: 2.6vh; font-weight: 700; color: #c8ccd2; font-variant-numeric: tabular-nums; }
+    font-size: 4vh; line-height: 1.2; font-weight: 700; color: #c8ccd2; font-variant-numeric: tabular-nums; }
+    /* 大きさ 4vh は、祝日の日（旗と祝日名が出て日付欄が上に広がる日）でも祝日名に重ならない上限 */
   #battery[hidden] { display: none; }
-  #battery svg { height: 2.6vh; width: auto; }
+  #battery svg { height: 4vh; width: auto; }
   #battery .bolt { display: none; }
   #battery.charging .bolt { display: inline; }
   #battery.low { color: #ffb74d; }
